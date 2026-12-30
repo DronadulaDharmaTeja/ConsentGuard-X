@@ -1,0 +1,122 @@
+[
+ [
+  "PERSON",
+  "Alice Johnson works here."
+ ],
+ [
+  "PERSON",
+  "Contact Priya Sharma tomorrow."
+ ],
+ [
+  "PERSON",
+  "My name is Morgan Taylor."
+ ],
+ [
+  "EMAIL",
+  "test+one@example.org"
+ ],
+ [
+  "EMAIL",
+  "Write to me@example.invalid."
+ ],
+ [
+  "PHONE",
+  "+1 (202) 555-0144"
+ ],
+ [
+  "PHONE",
+  "9876543210"
+ ],
+ [
+  "PHONE",
+  "+91 98765 43210"
+ ],
+ [
+  "ADDRESS",
+  "123 Example Lane"
+ ],
+ [
+  "ADDRESS",
+  "42 Fiction Road"
+ ],
+ [
+  "FINANCIAL",
+  "4111 1111 1111 1111"
+ ],
+ [
+  "FINANCIAL",
+  "GB82 WEST 1234 5698 7654 32"
+ ],
+ [
+  "ACCOUNT",
+  "Account number: 00000001"
+ ],
+ [
+  "API_KEY",
+  "sk-syntheticEXAMPLE123456"
+ ],
+ [
+  "TOKEN",
+  "Bearer synthetic.demo.value"
+ ],
+ [
+  "SECRET",
+  "password: synthetic only"
+ ],
+ [
+  "SECRET",
+  "api_key=EXAMPLE_123"
+ ],
+ [
+  "CONFIDENTIAL",
+  "Internal use only: meeting notes"
+ ],
+ [
+  "CONFIDENTIAL",
+  "Confidential draft"
+ ],
+ [
+  "PRIVATE_KEY",
+  "-----BEGIN PRIVATE KEY-----"
+ ],
+ [
+  null,
+  "The blue folder is empty."
+ ],
+ [
+  null,
+  "Meeting at noon."
+ ],
+ [
+  null,
+  "Synthetic Resume"
+ ],
+ [
+  null,
+  "Build number 12345"
+ ],
+ [
+  null,
+  "Review available tools."
+ ],
+ [
+  null,
+  "The total is 42."
+ ],
+ [
+  null,
+  "Order reference 1234567890123456"
+ ],
+ [
+  null,
+  "Email a copy to the team."
+ ],
+ [
+  null,
+  "Read the security instructions."
+ ],
+ [
+  null,
+  "No documents found."
+ ]
+]

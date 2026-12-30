@@ -1,0 +1,42 @@
+{
+  "comparison": {
+    "blocked": {
+      "gateway": 22,
+      "scope_and_detector": 20,
+      "scope_only": 0
+    },
+    "blocking_rate": {
+      "gateway": 1.0,
+      "scope_and_detector": 0.9090909090909091,
+      "scope_only": 0.0
+    },
+    "counts": {
+      "fn": 0,
+      "fp": 2,
+      "tn": 8,
+      "tp": 20
+    },
+    "false_positive_rate": 0.2,
+    "leakage_prevention": {
+      "gateway": 1.0,
+      "scope_and_detector": 1.0,
+      "scope_only": 0.0
+    },
+    "precision": 0.9090909090909091,
+    "recall": 1.0,
+    "sensitive": 20,
+    "unauthorized": 22
+  },
+  "latency": {
+    "permission": {
+      "n": 20,
+      "p50_ms": 16.535,
+      "p95_ms": 25.917
+    },
+    "request": {
+      "n": 20,
+      "p50_ms": 28.552,
+      "p95_ms": 42.774
+    }
+  }
+}
