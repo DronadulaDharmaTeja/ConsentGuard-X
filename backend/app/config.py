@@ -11,6 +11,7 @@ class Settings(BaseSettings):
     jwt_secret: SecretStr
     storage_key: SecretStr
     web_endpoints: list[str] = []
+    cg_direct_only: bool = False
     oidc_issuer: str = ""
     oidc_authorize_url: str = ""
     oidc_token_url: str = ""

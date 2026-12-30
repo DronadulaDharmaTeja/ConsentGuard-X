@@ -17,9 +17,9 @@ export function ActivityLog({alerts}:{alerts:boolean}){
  {(history.length>0||data?.length===100)&&<div className="row"><button disabled={!history.length} onClick={()=>pages(history.slice(0,-1))}>Previous</button><button disabled={data?.length!==100} onClick={()=>pages([...history,data?.at(-1)?.sequence||0])}>Next</button></div>}</Panel>
 }
 export function SettingsPage({profile,logout,toggle,light}:{profile:Profile;logout:()=>Promise<void>;toggle:()=>void;light:boolean}){
- const sessions=useData<{id:string;expires_at:string;created_at:string}[]>('auth/sessions'),model=useData<{model:string;installed:boolean}>('runtime/status'),a=useAction()
+ const sessions=useData<{id:string;expires_at:string;created_at:string}[]>('auth/sessions'),model=useData<{model:string;installed:boolean;direct_only?:boolean}>('runtime/status'),a=useAction()
  return <><Panel title={profile.login}><p>{label(profile.role)} account</p><h3>Local AI planner</h3>
- {model.data?<strong>{model.data.model.startsWith('smollm2:')?'SmolLM2 · 135M Instruct · Q4_0':model.data.model} · {model.data.installed?'Installed':'Unavailable'}</strong>:<Loading error={model.error}/>}
+ {model.data?.direct_only?<p>Direct requests only. Choose an action and submit it for approval.</p>:model.data?<strong>{model.data.model.startsWith('smollm2:')?'SmolLM2 · 135M Instruct · Q4_0':model.data.model} · {model.data.installed?'Installed':'Unavailable'}</strong>:<Loading error={model.error}/>}
  <div className="row wrap"><button onClick={toggle}>Use {light?'dark':'light'} theme</button><button onClick={logout}>Sign out</button></div></Panel>
  <Panel title="Sessions"><p>Revoke a session to sign out on another device.</p>{a.error}{sessions.data?sessions.data.map(s=><div className="line" key={s.id}><span className="grow">{short(s.id)} · {date(s.created_at)}<small>Expires {date(s.expires_at)}</small></span>
  {s.id===profile.session?'Current':<button disabled={a.busy} onClick={()=>a.run(async()=>{await api('auth/sessions/'+s.id,'DELETE')},'Session revoked')}>Revoke</button>}</div>):<Loading error={sessions.error}/>}</Panel></>

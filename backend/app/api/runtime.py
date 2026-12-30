@@ -2,19 +2,24 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 
 from .consents import record_request
 from ..gateway.consent import ProtectedRequest, WebRequest, deny, snapshot
-from ..runtime import graph, llama, tools
+from ..runtime import llama, tools
 from ..security.identity import Bearer, DB, event, user, worker
 
 router = APIRouter(prefix="/api/runtime", tags=["Local agent"])
 
 
 @router.get("/status")
-def status(principal=Depends(user)):
+def status(request: Request, principal=Depends(user)):
+    if request.app.state.settings.cg_direct_only:
+        return {"model": "", "installed": False, "direct_only": True}
     return {"model": llama.MODEL, "installed": llama.installed()}
 
 
 @router.post("/plan")
 def plan(body: tools.Plan, request: Request, auth: Bearer, db: DB, agent=Depends(worker)):
+    if request.app.state.settings.cg_direct_only:
+        raise HTTPException(403, "AI planning is disabled. Request the exact action instead.")
+    from ..runtime import graph
     purpose, options = tools.choices(db, agent, request.state.session_id, body)
     event(db, agent.owner_id, "planner_started", agent.id)
     db.commit()  # Do not hold session or agent locks during model inference.

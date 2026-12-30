@@ -61,12 +61,14 @@ export function webPayload(format:string,value:string,filename:string){
 }
 
 function TaskForm({agent,resources,profile}:{agent:Agent;resources:Resource[];profile:Profile}){
- const [index,setIndex]=useState(0),[mode,setMode]=useState('model')
+ const [index,setIndex]=useState(0),[choice,setMode]=useState('model')
  const perm=agent.permissions[index]||agent.permissions[0]
  const [purpose,setPurpose]=useState(''),[text,setText]=useState(''),[format,setFormat]=useState('form')
  const [filename,setFilename]=useState('sample.txt'),[target,setTarget]=useState(''),[ttl,retain]=useState(300)
  const others=useData<Agent[]>('agents'),records=useData<Item[]>(perm?.action==='retrieve'?'memory':perm?.action==='receive'?'messages':'')
- const model=useData<{model:string;installed:boolean}>('runtime/status')
+ const model=useData<{model:string;installed:boolean;direct_only?:boolean}>('runtime/status')
+ const directOnly=model.data?.direct_only===true
+ const mode=directOnly?'direct':choice
  const a=useAction()
  if(!perm)return <Panel title="New task"><p>Assign at least one permission below to start a task.</p></Panel>
  const {action,tool,resource_id}=perm
@@ -85,10 +87,10 @@ function TaskForm({agent,resources,profile}:{agent:Agent;resources:Resource[];pr
   if(result.status==='stopped'){notify('The model stopped without requesting access.');return}
   go('approvals');notify('Approval requested for '+(result.action||action))
  }
- return <Panel title="New task" tools={<Badge value={model.data?.installed?'model online':model.data||model.error?'model unavailable':'checking model'}/>}>
+ return <Panel title="New task" tools={<Badge value={directOnly?'direct requests':model.data?.installed?'model online':model.data||model.error?'model unavailable':'checking model'}/>}>
  <form className="stack" onSubmit={e=>{e.preventDefault();void a.run(start)}}>
  <div className="cols"><label>Resource and action<select value={index} onChange={e=>{setIndex(+e.target.value);setTarget('');setText('')}}>{agent.permissions.map((p,i)=><option key={i} value={i}>{resources.find(r=>r.id===p.resource_id)?.name} · {p.tool} / {p.action}</option>)}</select></label>
- <label>Planning<select value={mode} onChange={e=>setMode(e.target.value)}><option value="model">SmolLM2 · propose action</option><option value="direct">Exact action request</option></select></label></div>
+ <label>Planning<select disabled={directOnly} value={mode} onChange={e=>setMode(e.target.value)}>{!directOnly&&<option value="model">SmolLM2 · propose action</option>}<option value="direct">Exact action request</option></select></label></div>
  <label>Purpose<input placeholder={action==="read"?"Read the local document metadata":"Explain why this action is needed"} value={purpose} required maxLength={200} onChange={e=>setPurpose(e.target.value)}/></label>
  {web&&<label>Website<select value={target} required onChange={e=>setTarget(e.target.value)}><option value="">{profile.endpoints.length?'Choose an endpoint':'No endpoints enabled'}</option>{profile.endpoints.map(url=><option key={url}>{url}</option>)}</select></label>}
  {action==='send'&&<label>Recipient<select required value={target} onChange={e=>setTarget(e.target.value)}><option value="">Choose an active recipient</option>{others.data?.filter(r=>r.id!==agent.id&&r.status==='active').map(r=><option key={r.id} value={r.id}>{r.name}</option>)}</select></label>}

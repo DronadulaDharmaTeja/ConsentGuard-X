@@ -40,6 +40,20 @@ def runtime(accounts):
     return plan, resume, post, worker, args, suspend
 
 
+def test_direct_only_requires_consent(runtime, monkeypatch):
+    plan, resume, post, worker, args, _ = runtime
+    monkeypatch.setattr(app.state.settings, "cg_direct_only", True)
+    monkeypatch.setattr(llama, "propose", lambda *_: pytest.fail("Unexpected inference"))
+    assert plan().status_code == 403
+    request = post("consents/request", dict(**args, tool="documents", action="read",
+                   purpose="Read the local document metadata", destination="local"), worker)
+    assert request.status_code == 201
+    cid = request.json()["id"]
+    assert resume(cid).status_code == 403
+    assert post(f"consents/{cid}/approve", {}).status_code == 200
+    assert resume(cid).json()["status"] == "completed"
+
+
 def exercise(runtime):
     plan, resume, post, worker, args, _ = runtime
     result = plan()
