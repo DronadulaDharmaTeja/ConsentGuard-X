@@ -1,0 +1,123 @@
+name: consentguard-x
+x-backend: &backend
+  image: consentguard-x-api:0.13
+  pull_policy: never
+  environment:
+    DATABASE_URL: postgresql+pg8000://cg:${CG_DB_PASSWORD:?Run scripts/compose-init.py}@db:5432/cg
+    REDIS_URL: redis://:${CG_CACHE_PASSWORD:?Run scripts/compose-init.py}@cache:6379/0
+    JWT_SECRET: ${CG_JWT_SECRET:?Run scripts/compose-init.py}
+    STORAGE_KEY: ${CG_STORAGE_KEY:?Run scripts/compose-init.py}
+    CG_COMPOSE: "1"
+    WEB_ENDPOINTS: "[]"
+  networks: [private]
+  security_opt: [no-new-privileges:true]
+  cap_drop: [ALL]
+  init: true
+  read_only: true
+  tmpfs:
+    - /tmp:mode=1777,size=256m
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    networks: [private]
+    environment:
+      POSTGRES_USER: cg
+      POSTGRES_DB: cg
+      POSTGRES_PASSWORD: ${CG_DB_PASSWORD:?Database password required}
+    volumes: [database:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "cg", "-d", "cg"]
+      interval: 5s
+      timeout: 4s
+      retries: 20
+
+  cache:
+    image: redis:7.4-alpine
+    restart: unless-stopped
+    networks: [private]
+    environment:
+      REDISCLI_AUTH: ${CG_CACHE_PASSWORD:?Redis password required}
+    command: ["sh", "-ec", "umask 077; printf 'requirepass %s\\nappendonly yes\\n' \"$$REDISCLI_AUTH\" > /tmp/redis.conf; exec redis-server /tmp/redis.conf"]
+    user: redis
+    volumes: [cache:/data]
+    tmpfs: [/tmp:mode=1777]
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli ping | grep -qx PONG"]
+      interval: 5s
+      timeout: 4s
+      retries: 15
+
+  ollama:
+    image: ollama/ollama:0.40.26
+    networks: [private]
+    restart: unless-stopped
+    environment:
+      OLLAMA_HOST: 0.0.0.0:11434
+      OLLAMA_MODELS: /models
+      OLLAMA_NO_CLOUD: "1"
+      OLLAMA_NOPRUNE: "1"
+      OLLAMA_NUM_PARALLEL: "1"
+      OLLAMA_KEEP_ALIVE: 2m
+    volumes:
+      - type: bind
+        source: ./.local/models
+        target: /models
+        read_only: true
+        bind:
+          create_host_path: false
+    healthcheck:
+      test: ["CMD", "ollama", "show", "smollm2:135m-instruct-q4_0"]
+      interval: 15s
+      timeout: 10s
+      retries: 12
+
+  migrate:
+    <<: *backend
+    command: ["python", "-m", "alembic", "-c", "backend/alembic.ini", "upgrade", "head"]
+    depends_on:
+      db: {condition: service_healthy}
+
+  api:
+    <<: *backend
+    build: .
+    pull_policy: build
+    restart: unless-stopped
+    shm_size: 256mb
+    volumes: [audit:/srv/.local/audit]
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+      cache: {condition: service_healthy}
+      ollama: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health/ready', timeout=5)"]
+      interval: 10s
+      timeout: 7s
+      retries: 15
+      start_period: 30s
+
+  ui:
+    build: ./frontend
+    restart: unless-stopped
+    ports: ["127.0.0.1:8080:8080"]
+    networks: [edge, private]
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    depends_on:
+      api: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/api/health/ready"]
+      interval: 15s
+      timeout: 6s
+      retries: 8
+
+networks:
+  private:
+    internal: true
+  edge: {}
+volumes:
+  database: {}
+  cache: {}
+  audit: {}
+
